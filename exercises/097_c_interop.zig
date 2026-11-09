@@ -46,14 +46,16 @@ pub fn main() !void {
 //
 // The result will be in your current working directory:
 //
-//    ls lib097_c_interop.a
+//    ls lib097_c_interop.a    -- linux
+//    ls 097_c_interop.lib     -- windows
 //
 // Then, you can run your zig program, but be sure to tell the compiler
 // about your newly compiler library. As before, we have to also link
 // against the c standard library, since we could have been using it
 // in our .c file.
 //
-//    zig run -lc exercises/097_c_interop.zig ./lib097_c_interop.a
+//    zig run -lc exercises/097_c_interop.zig ./lib097_c_interop.a  -- linux
+//    zig run -lc exercises/097_c_interop.zig ./097_c_interop.lib   -- windows
 //
 // In practice, you'd use zig's extensive build system, but that is
 // outside the scope of this lesson!
