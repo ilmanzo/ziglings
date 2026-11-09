@@ -23,8 +23,12 @@ export fn just_sub(pair: Pair) callconv(.c) c_int {
 
 // adds pair.a + pair.b, then subtracts from the result "third".
 // for the subtraction, it will call our "just_sub".
-// take a look at ./c/097_c_interop.c !
-extern "097_c_interop" fn add_then_sub(pair: Pair, third: c_int) c_int;
+// take a look at ./c/097_utils.c !
+// The name in the string is supposed to refer to the name of the library
+// where the function is defined.
+// `extern "c"` would point to "libc.so".
+// `extern "097_utils"` points to lib097_utils.a (or .so for dynamic libraries).
+extern "097_utils" fn add_then_sub(pair: Pair, third: c_int) c_int;
 
 pub fn main() !void {
     const a = 50;
@@ -44,20 +48,20 @@ pub fn main() !void {
 // This command compiles our c file. Zig is able to compile a bunch
 // of different files by using the llvm backend (.c, .cpp, etc)
 //
-//    zig build-lib exercises/c/097_c_interop.c
+//    zig build-lib exercises/c/097_utils.c
 //
 // The result will be in your current working directory:
 //
-//    ls lib097_c_interop.a    -- linux
-//    ls 097_c_interop.lib     -- windows
+//    ls lib097_utils.a    -- linux
+//    ls 097_utils.lib     -- windows
 //
 // Then, you can run your zig program, but be sure to tell the compiler
 // about your newly compiler library. As before, we have to also link
 // against the c standard library, since we could have been using it
 // in our .c file.
 //
-//    zig run -lc exercises/097_c_interop.zig ./lib097_c_interop.a  -- linux
-//    zig run -lc exercises/097_c_interop.zig ./097_c_interop.lib   -- windows
+//    zig run -lc exercises/097_c_interop.zig ./lib097_utils.a  -- linux
+//    zig run -lc exercises/097_c_interop.zig ./097_utils.lib   -- windows
 //
 // In practice, you'd use zig's extensive build system, but that is
 // outside the scope of this lesson!
