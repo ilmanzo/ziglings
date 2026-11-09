@@ -24,7 +24,7 @@ export fn just_sub(pair: Pair) callconv(.c) c_int {
 // adds pair.a + pair.b, then subtracts from the result "third".
 // for the subtraction, it will call our "just_sub".
 // take a look at ./c/097_c_interop.c !
-extern "c" fn add_then_sub(pair: Pair, third: c_int) c_int;
+extern "097_c_interop" fn add_then_sub(pair: Pair, third: c_int) c_int;
 
 pub fn main() !void {
     const a = 50;
