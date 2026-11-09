@@ -18,7 +18,7 @@
 //
 //               zig translate-c -lc some_header.h
 //
-// Luckily, for most of the standard c library, their declarations
+// For most of the standard c library, their declarations
 // are already included in std.c. Import it into your file in the same
 // way we've been doing thus far:
 //
