@@ -89,6 +89,11 @@ pub const Exercise = struct {
     // This exercise uses C functions; compile with libc.
     link_libc: bool = false,
 
+    link_extra_lib: ?struct {
+        /// name of the .c file in ./exercises/c/
+        file_name: []const u8,
+    } = null,
+
     // Exercise kind.
     kind: Kind = .exe,
 
@@ -125,6 +130,7 @@ const Context = struct {
     arena: std.mem.Allocator,
     zig_exe: []const u8,
     work_path: []const u8,
+    c_path: []const u8,
     root_path: []const u8,
 };
 
@@ -180,6 +186,7 @@ pub fn main(init: std.process.Init) !void {
 
     var zig_exe: []const u8 = "zig";
     var work_path: []const u8 = "exercises";
+    var c_path: []const u8 = "c";
     var root_path: []const u8 = "";
     var mode: Mode = .normal;
     var only_n: ?usize = null;
@@ -193,6 +200,8 @@ pub fn main(init: std.process.Init) !void {
             zig_exe = v;
         } else if (cutPrefix(u8, arg, "--work-path=")) |v| {
             work_path = v;
+        } else if (cutPrefix(u8, arg, "--c-path=")) |v| {
+            c_path = v;
         } else if (cutPrefix(u8, arg, "--root-path=")) |v| {
             root_path = v;
         } else if (cutPrefix(u8, arg, "--only=")) |v| {
@@ -222,6 +231,7 @@ pub fn main(init: std.process.Init) !void {
         .arena = arena,
         .zig_exe = zig_exe,
         .work_path = work_path,
+        .c_path = c_path,
         .root_path = root_path,
     };
 
@@ -341,11 +351,39 @@ fn runExe(ctx: Context, ex: Exercise) !void {
     var argv = std.ArrayList([]const u8).initCapacity(arena, 8) catch @panic("OOM");
     argv.append(arena, ctx.zig_exe) catch @panic("OOM");
     argv.append(arena, "run") catch @panic("OOM");
-    if (ex.link_libc) {
+    if (ex.link_libc or ex.link_extra_lib != null) {
         argv.append(arena, "-lc") catch @panic("OOM");
         argv.append(arena, "-fllvm") catch @panic("OOM");
     }
     argv.append(arena, path) catch @panic("OOM");
+
+    if (ex.link_extra_lib) |link_extra_lib| {
+        const is_windows = builtin.os.tag == .windows;
+
+        const file_name = link_extra_lib.file_name;
+        const c_file_path = std.fs.path.join(arena, &.{ ctx.root_path, ctx.work_path, ctx.c_path, ex.main_file }) catch @panic("OOM");
+        defer arena.free(c_file_path);
+        const name_stem = file_name[0..std.mem.findLast(u8, file_name, ".").?];
+        const lib_path = std.fmt.allocPrint(arena, if (is_windows) "{s}.lib" else "lib{s}.a", .{name_stem}) catch @panic("OOM");
+
+        // zig build-lib
+        var argv_bl = std.ArrayList([]const u8).initCapacity(arena, 8) catch @panic("OOM");
+        defer argv_bl.deinit(arena);
+        argv_bl.append(arena, ctx.zig_exe) catch @panic("OOM");
+        argv_bl.append(arena, "build-lib") catch @panic("OOM");
+        argv_bl.append(arena, c_file_path) catch @panic("OOM");
+
+        const res = try Process.run(arena, io, .{
+            .argv = argv_bl.items,
+            .stdout_limit = .limited(1024 * 1024),
+            .stderr_limit = .limited(1024 * 1024),
+        });
+        defer arena.free(res.stdout);
+        defer arena.free(res.stderr);
+
+        // link the main program against the new library
+        argv.append(arena, lib_path) catch @panic("OOM");
+    }
 
     // `zig run` compiles and runs in one step using Zig's own cache.
     const result = Process.run(arena, io, .{
@@ -374,11 +412,39 @@ fn runTest(ctx: Context, ex: Exercise) !void {
     var argv = std.ArrayList([]const u8).initCapacity(arena, 8) catch @panic("OOM");
     argv.append(arena, ctx.zig_exe) catch @panic("OOM");
     argv.append(arena, "test") catch @panic("OOM");
-    if (ex.link_libc) {
+    if (ex.link_libc or ex.link_extra_lib != null) {
         argv.append(arena, "-lc") catch @panic("OOM");
         argv.append(arena, "-fllvm") catch @panic("OOM");
     }
     argv.append(arena, path) catch @panic("OOM");
+
+    if (ex.link_extra_lib) |link_extra_lib| {
+        const is_windows = builtin.os.tag == .windows;
+
+        const file_name = link_extra_lib.file_name;
+        const c_file_path = std.fs.path.join(arena, &.{ ctx.root_path, ctx.work_path, ctx.c_path, ex.main_file }) catch @panic("OOM");
+        defer arena.free(c_file_path);
+        const name_stem = file_name[0..std.mem.findLast(u8, file_name, ".").?];
+        const lib_path = std.fmt.allocPrint(arena, if (is_windows) "{s}.lib" else "lib{s}.a", .{name_stem}) catch @panic("OOM");
+
+        // zig build-lib
+        var argv_bl = std.ArrayList([]const u8).initCapacity(arena, 8) catch @panic("OOM");
+        defer argv_bl.deinit(arena);
+        argv_bl.append(arena, ctx.zig_exe) catch @panic("OOM");
+        argv_bl.append(arena, "build-lib") catch @panic("OOM");
+        argv_bl.append(arena, c_file_path) catch @panic("OOM");
+
+        const res = try Process.run(arena, io, .{
+            .argv = argv_bl.items,
+            .stdout_limit = .limited(1024 * 1024),
+            .stderr_limit = .limited(1024 * 1024),
+        });
+        defer arena.free(res.stdout);
+        defer arena.free(res.stderr);
+
+        // link the main program against the new library
+        argv.append(arena, lib_path) catch @panic("OOM");
+    }
 
     const result = Process.run(arena, io, .{
         .argv = argv.items,
@@ -1053,9 +1119,10 @@ const exercises = [_]Exercise{
         // .skip_hint = "Skipped until we have found a solution for the removed '@cImport'",
     },
     .{
-        .main_file = "097_c_math.zig",
-        .output = "The normalized angle of 765.2 degrees is 45.2 degrees.",
+        .main_file = "097_c_interop.zig",
+        .output = "50 + 13 - 21 = 42",
         .link_libc = true,
+        .link_extra_lib = .{ .file_name = "097_utils.c" },
         // .skip = true,
         // .skip_hint = "Skipped until we have found a solution for the removed '@cImport'",
     },
