@@ -12,10 +12,12 @@ const print = @import("std").debug.print;
 // No funny business from the Zig compiler here, please.
 const Pair = extern struct { a: c_int, b: c_int };
 
-// This function is defined to conform to the c abi!
+// This function is exported to be accessible to the outside world!
+// The callconv keyword tells Zig that we would like to use c's
+// calling convention.
 // Therefore, we will be able to call it from c without worry.
 // Note that the return type is "c_int", which represents "int" in c.
-export fn just_sub(pair: Pair) c_int {
+export fn just_sub(pair: Pair) callconv(.c) c_int {
     return pair.a - pair.b;
 }
 
