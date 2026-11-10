@@ -432,15 +432,33 @@ fn link_c_library(ctx: Context, link_extra_lib: LinkExtraLib, argv: *std.ArrayLi
     defer argv_bl.deinit(arena);
     argv_bl.append(arena, ctx.zig_exe) catch @panic("OOM");
     argv_bl.append(arena, "build-lib") catch @panic("OOM");
+    argv_bl.append(arena, "-lc") catch @panic("OOM");
+    argv_bl.append(arena, "-fllvm") catch @panic("OOM");
     argv_bl.append(arena, c_file_path) catch @panic("OOM");
 
-    const res = try Process.run(arena, io, .{
+    const result = try Process.run(arena, io, .{
         .argv = argv_bl.items,
         .stdout_limit = .limited(1024 * 1024),
         .stderr_limit = .limited(1024 * 1024),
     });
-    defer arena.free(res.stdout);
-    defer arena.free(res.stderr);
+    defer arena.free(result.stdout);
+    defer arena.free(result.stderr);
+
+    switch (result.term) {
+        .exited => |code| if (code != 0) {
+            // `zig run` puts both compile errors and runtime panics on stderr;
+            // show them so the "read the compiler messages above" hint applies.
+            const diag = std.mem.trimEnd(u8, result.stderr, " \r\n");
+            if (diag.len > 0) print("{s}\n", .{diag});
+            return Error.Failed;
+        },
+        else => {
+            print("{s}{s} terminated unexpectedly{s}\n", .{
+                C.red_bold, file_name, C.reset,
+            });
+            return Error.Failed;
+        },
+    }
 
     // link the main program against the new library
     argv.append(arena, lib_path) catch @panic("OOM");
