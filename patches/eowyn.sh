@@ -37,6 +37,7 @@ delete_progress
 
 # Create directory of healing if it doesn't already exist.
 mkdir -p patches/healed
+mkdir -p patches/healed/c
 
 # Cycle through all the little broken Zig applications.
 for broken in exercises/*.zig
@@ -63,6 +64,9 @@ zig build -l > /dev/null
 
 echo "Looking for non-conforming code formatting..."
 zig fmt --check patches/healed
+
+# For now, just copy the c files over (no patching)
+cp exercises/c/*.c patches/healed/c/
 
 # Test the healed exercises. May the compiler have mercy upon us.
 zig build -Dhealed
