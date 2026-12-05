@@ -4,16 +4,22 @@ const Build = std.Build;
 const print = std.debug.print;
 
 comptime {
-    const required_zig = "0.18.0-dev.1452";
+    const required_zig = @import("build.zig.zon").minimum_zig_version;
     const current_zig = builtin.zig_version;
     const min_zig = std.SemanticVersion.parse(required_zig) catch unreachable;
     if (current_zig.order(min_zig) == .lt) {
+        const required_zig_without_build: std.SemanticVersion = .{
+            .major = min_zig.major,
+            .minor = min_zig.minor,
+            .patch = min_zig.patch,
+            .pre = min_zig.pre,
+        };
         const error_message =
             \\Sorry, it looks like your version of zig is too old. :-(
             \\
             \\Ziglings requires development build
             \\
-            \\{s}
+            \\{f}
             \\
             \\or higher.
             \\
@@ -23,7 +29,7 @@ comptime {
             \\
             \\
         ;
-        @compileError(std.fmt.comptimePrint(error_message, .{required_zig}));
+        @compileError(std.fmt.comptimePrint(error_message, .{required_zig_without_build}));
     }
 }
 
