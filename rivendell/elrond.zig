@@ -353,15 +353,23 @@ fn runExe(ctx: Context, ex: Exercise) !void {
     var argv = std.ArrayList([]const u8).initCapacity(arena, 8) catch @panic("OOM");
     argv.append(arena, ctx.zig_exe) catch @panic("OOM");
     argv.append(arena, "run") catch @panic("OOM");
-    if (ex.link_libc or ex.link_extra_lib != null) {
+    if (ex.link_libc) {
         argv.append(arena, "-lc") catch @panic("OOM");
+    }
+    if (ex.link_extra_lib != null) {
+        argv.append(arena, "-fPIC") catch @panic("OOM");
+        argv.append(arena, "-L.") catch @panic("OOM");
+    }
+    if (ex.link_libc or ex.link_extra_lib != null) {
         argv.append(arena, "-fllvm") catch @panic("OOM");
     }
     argv.append(arena, path) catch @panic("OOM");
 
+    var lib_path: ?[]const u8 = null;
     if (ex.link_extra_lib) |link_extra_lib| {
-        try link_c_library(ctx, link_extra_lib, &argv);
+        lib_path = try link_c_library(ctx, link_extra_lib, &argv);
     }
+    defer if (lib_path) |p| Io.Dir.cwd().deleteFile(io, p) catch {};
 
     // `zig run` compiles and runs in one step using Zig's own cache.
     const result = Process.run(arena, io, .{
@@ -390,15 +398,23 @@ fn runTest(ctx: Context, ex: Exercise) !void {
     var argv = std.ArrayList([]const u8).initCapacity(arena, 8) catch @panic("OOM");
     argv.append(arena, ctx.zig_exe) catch @panic("OOM");
     argv.append(arena, "test") catch @panic("OOM");
-    if (ex.link_libc or ex.link_extra_lib != null) {
+    if (ex.link_libc) {
         argv.append(arena, "-lc") catch @panic("OOM");
+    }
+    if (ex.link_extra_lib != null) {
+        argv.append(arena, "-fPIC") catch @panic("OOM");
+        argv.append(arena, "-L.") catch @panic("OOM");
+    }
+    if (ex.link_libc or ex.link_extra_lib != null) {
         argv.append(arena, "-fllvm") catch @panic("OOM");
     }
     argv.append(arena, path) catch @panic("OOM");
 
+    var lib_path: ?[]const u8 = null;
     if (ex.link_extra_lib) |link_extra_lib| {
-        try link_c_library(ctx, link_extra_lib, &argv);
+        lib_path = try link_c_library(ctx, link_extra_lib, &argv);
     }
+    defer if (lib_path) |p| Io.Dir.cwd().deleteFile(io, p) catch {};
 
     const result = Process.run(arena, io, .{
         .argv = argv.items,
@@ -416,7 +432,7 @@ fn runTest(ctx: Context, ex: Exercise) !void {
     return checkTest(ex, result);
 }
 
-fn link_c_library(ctx: Context, link_extra_lib: LinkExtraLib, argv: *std.ArrayList([]const u8)) !void {
+fn link_c_library(ctx: Context, link_extra_lib: LinkExtraLib, argv: *std.ArrayList([]const u8)) ![]const u8 {
     const io = ctx.io;
     const arena = ctx.arena;
     const is_windows = builtin.os.tag == .windows;
@@ -462,6 +478,7 @@ fn link_c_library(ctx: Context, link_extra_lib: LinkExtraLib, argv: *std.ArrayLi
 
     // link the main program against the new library
     argv.append(arena, lib_path) catch @panic("OOM");
+    return lib_path;
 }
 
 fn checkOutput(io: std.Io, arena: std.mem.Allocator, ex: Exercise, result: Process.RunResult) !void {
@@ -1117,16 +1134,11 @@ const exercises = [_]Exercise{
         .main_file = "096_hello_c.zig",
         .output = "Hello C from Zig! - C result is 17 chars written.",
         .link_libc = true,
-        // .skip = true,
-        // .skip_hint = "Skipped until we have found a solution for the removed '@cImport'",
     },
     .{
         .main_file = "097_c_interop.zig",
         .output = "50 + 13 - 21 = 42",
-        .link_libc = true,
         .link_extra_lib = .{ .file_name = "097_utils.c" },
-        // .skip = true,
-        // .skip_hint = "Skipped until we have found a solution for the removed '@cImport'",
     },
     .{
         .main_file = "098_for3.zig",
