@@ -6,7 +6,9 @@
     // * README.md
     //   - Getting Started
     //   - Version Changes
-    .minimum_zig_version = "0.18.0-dev.1452+1261d08ff",
+    // * build.zig:
+    //   - comptime block at the top
+    .minimum_zig_version = "0.18.0-dev.1452",
     .paths = .{
         "README.md",
     },
