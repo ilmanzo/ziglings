@@ -29,7 +29,7 @@ fi
 
 # Which version we have?
 echo "Zig version" $(zig version)
-echo "Eowyn version 25.1.9, let's try our magic power."
+echo "Eowyn version 26.12.7, let's try our magic power."
 echo ""
 
 # Remove progress file
@@ -50,13 +50,16 @@ do
         # Apply the bandages to the wounds, grow new limbs, let
         # new life spring into the broken bodies of the fallen.
         echo Healing "$true_name"...
-		cp "$broken" "patches/healed/$true_name.zig"
-		patch -i "$patch_name" "patches/healed/$true_name.zig"
+        cp "$broken" "patches/healed/$true_name.zig"
+        patch -i "$patch_name" "patches/healed/$true_name.zig"
 
     else
         echo Cannot heal "$true_name". No patch found.
     fi
 done
+
+echo "Looking for the right Zig version..."
+zig build -l > /dev/null
 
 echo "Looking for non-conforming code formatting..."
 zig fmt --check patches/healed
