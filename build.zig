@@ -41,7 +41,7 @@ pub fn build(b: *Build) !void {
     const io = b.graph.io;
 
     // Remove the standard install and uninstall steps.
-    b.top_level_steps = .{};
+    b.package.top_level_steps = .empty;
 
     const healed = b.option(bool, "healed", "Run exercises from patches/healed") orelse false;
     const override_healed_path = b.option([]const u8, "healed-path", "Override healed path");
@@ -77,14 +77,14 @@ pub fn build(b: *Build) !void {
         };
         print("Progress reset, .progress.txt removed.\n", .{});
         const noop = b.step("ziglings", "Reset progress");
-        b.default_step = noop;
+        b.setDefaultStep(noop);
         return;
     }
 
     const run = b.addRunArtifact(elrond);
     run.addArg(b.fmt("--zig={s}", .{b.graph.zig_exe}));
     run.addArg(b.fmt("--work-path={s}", .{work_path}));
-    run.addArg(b.fmt("--root-path={s}", .{b.root.root_dir.path.?}));
+    run.addArg(b.fmt("--root-path={s}", .{b.root().root_dir.path.?}));
 
     if (exno) |n| {
         run.addArg(b.fmt("--only={d}", .{n}));
@@ -99,7 +99,7 @@ pub fn build(b: *Build) !void {
     const only_logo = exno == null and rand == null and start == null and logo != null;
     if (!only_logo) {
         b.dependOnDirectoryContents(b.path(work_path));
-        var work_dir = try b.root.root_dir.handle.openDir(io, work_path, .{ .iterate = true });
+        var work_dir = try b.root().root_dir.handle.openDir(io, work_path, .{ .iterate = true });
         defer work_dir.close(io);
 
         var entries = work_dir.iterate();
@@ -112,5 +112,5 @@ pub fn build(b: *Build) !void {
 
     const ziglings_step = b.step("ziglings", "Run ziglings");
     ziglings_step.dependOn(&run.step);
-    b.default_step = ziglings_step;
+    b.setDefaultStep(ziglings_step);
 }

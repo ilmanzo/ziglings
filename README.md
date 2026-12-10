@@ -218,6 +218,7 @@ Zig Standard Library
 
 ### Breaking Changes
 
+* 2026-12-10 zig 0.18.0-dev.1708 - changes in build system, see [#37435](https://codeberg.org/ziglang/zig/pulls/37435)
 * 2026-12-06 zig 0.18.0-dev.1452 - new floating-point formatting/parsing algorithm, see [#37793](https://codeberg.org/ziglang/zig/pulls/37793)
 * 2026-11-29 zig 0.18.0-dev.1335 - packed keyword was renamed to bitpack, see [#30875](https://codeberg.org/ziglang/zig/pulls/30875) 
 * 2026-05-31 zig 0.17.0-dev.607 - zig build: separate the maker process from the configurer process, see [#35428](https://codeberg.org/ziglang/zig/pulls/35428) 
