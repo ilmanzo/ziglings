@@ -6,7 +6,7 @@
     // * README.md
     //   - Getting Started
     //   - Version Changes
-    .minimum_zig_version = "0.18.0-dev.1452+1261d08ff",
+    .minimum_zig_version = "0.18.0-dev.1708+99ab0934a",
     .paths = .{
         "README.md",
     },
