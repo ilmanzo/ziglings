@@ -34,14 +34,16 @@
 //
 //     var group: std.Io.Group = .init;
 //     defer group.cancel(io);
-//     try group.concurrent(myFn, .{args});
-//     group.await(io);
+//     try group.concurrent(io, myFn, .{args});
+//     try group.await(io);
 //
 // Let's try a slightly simplified example from signal processing:
 // Suppose we're looking for the beginning of a signal above the noise
-// level. We know there is only one signal in the data.
+// level. We know there is only one signal in the data, and to keep
+// things simple, we assume it doesn't cross the border between the
+// two halves.
 // To do this, we compare each entry from beginning to end with
-// the threshold. To speed things up a bit, we split the signal into
+// the threshold. To speed things up a bit, we split the data into
 // two halves and have two parallel workers search for them.
 // Whichever finds the beginning first "wins" and thus ends the other one.
 //
@@ -85,7 +87,7 @@ pub fn main(init: std.process.Init) !void {
 
     // Now we are collecting the results from the workers.
     // Whichever finds the signal wins!
-    inline for (0..chunks) |_| {
+    for (0..chunks) |_| {
         const result = queue.getOne(io) catch break;
         if (result.found) {
             found = true;
@@ -99,7 +101,7 @@ pub fn main(init: std.process.Init) !void {
     if (found) {
         print("Worker {} found signal start over threshold at index {}!\n", .{ winning_worker, signal_start });
     } else {
-        print("No worker found the start of the signal.", .{});
+        print("No worker found the start of the signal.\n", .{});
     }
 }
 
@@ -126,8 +128,8 @@ fn searchThreshold(
         };
 
         // To see how the cancellation works, you can uncomment this to view the
-        // work of the workers and then comment out the pause.
-        // Then place back the pause and see the workers coordinate the search!
+        // work of the workers and then comment out the sleep.
+        // Then place back the sleep and see the workers coordinate the search!
         // print("Worker {}: Checking val: {}\n", .{ worker_id, val });
 
         if (val >= threshold) {
